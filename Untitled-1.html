@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Offline AI Chatbot</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-light: #334155;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --bot-bubble: #273549;
+      --user-bubble: #3b82f6;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+
+    .chat-wrapper {
+      width: 100%;
+      max-width: 760px;
+      height: 90vh;
+      background: var(--panel);
+      border-radius: 16px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .chat-header {
+      padding: 16px 20px;
+      background: rgba(15, 23, 42, 0.6);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .header-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    .header-title h1 {
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .status {
+      font-size: 12px;
+      color: #4ade80;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      background: #4ade80;
+      border-radius: 50%;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-secondary {
+      background: var(--panel-light);
+      color: var(--text);
+      border: none;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn-secondary:hover {
+      background: #475569;
+    }
+
+    .chat-messages {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .message {
+      max-width: 78%;
+      padding: 12px 16px;
+      border-radius: 14px;
+      line-height: 1.5;
+      font-size: 14.5px;
+      word-wrap: break-word;
+      white-space: pre-wrap;
+    }
+
+    .message.bot {
+      background: var(--bot-bubble);
+      align-self: flex-start;
+      border-bottom-left-radius: 4px;
+    }
+
+    .message.user {
+      background: var(--user-bubble);
+      align-self: flex-end;
+      border-bottom-right-radius: 4px;
+    }
+
+    .message-time {
+      display: block;
+      font-size: 10px;
+      opacity: 0.65;
+      margin-top: 6px;
+      text-align: right;
+    }
+
+    .typing {
+      font-style: italic;
+      color: var(--muted);
+      font-size: 13px;
+      padding: 0 20px 10px;
+      display: none;
+    }
+
+    .suggestions {
+      padding: 10px 20px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+      background: rgba(15, 23, 42, 0.3);
+    }
+
+    .chip {
+      background: var(--panel-light);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .chip:hover {
+      background: var(--accent);
+    }
+
+    .chat-input-area {
+      padding: 14px 20px;
+      background: rgba(15, 23, 42, 0.6);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      gap: 10px;
+    }
+
+    #userInput {
+      flex: 1;
+      background: var(--panel-light);
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 12px 14px;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+
+    #userInput:focus {
+      border-color: var(--accent);
+    }
+
+    #sendBtn {
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 0 20px;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    #sendBtn:hover {
+      background: var(--accent-hover);
+    }
+
+    /* სწავლების მოდალური ფანჯარა */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+
+    .modal {
+      background: var(--panel);
+      padding: 22px;
+      border-radius: 14px;
+      width: 100%;
+      max-width: 440px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .modal h2 {
+      font-size: 17px;
+      margin-bottom: 12px;
+    }
+
+    .modal label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      margin-top: 10px;
+    }
+
+    .modal input,
+    .modal textarea {
+      width: 100%;
+      background: var(--panel-light);
+      border: none;
+      border-radius: 8px;
+      padding: 10px;
+      color: var(--text);
+      font-size: 13.5px;
+      outline: none;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="chat-wrapper">
+    <div class="chat-header">
+      <div class="header-info">
+        <div class="avatar">AI</div>
+        <div class="header-title">
+          <h1>Offline AI ასისტენტი</h1>
+          <div class="status"><span class="status-dot"></span> მუშაობს API-ის გარეშე</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn-secondary" id="teachBtn">+ სწავლება</button>
+        <button class="btn-secondary" id="clearBtn">გასუფთავება</button>
+      </div>
+    </div>
+
+    <div class="chat-messages" id="chatMessages"></div>
+    <div class="typing" id="typingIndicator">ასისტენტი ფიქრობს...</div>
+
+    <div class="suggestions">
+      <button class="chip" data-text="გამარჯობა">გამარჯობა</button>
+      <button class="chip" data-text="რა შეგიძლია?">რა შეგიძლია?</button>
+      <button class="chip" data-text="რომელი საათია?">რომელი საათია?</button>
+      <button class="chip" data-text="გამოთვალე 25 * 14 + 50">გამოთვალე 25 * 14 + 50</button>
+      <button class="chip" data-text="ჩემი სახელია გიორგი">ჩემი სახელია გიორგი</button>
+    </div>
+
+    <form class="chat-input-area" id="chatForm">
+      <input
+        type="text"
+        id="userInput"
+        placeholder="დაწერეთ შეტყობინება..."
+        autocomplete="off"
+        required
+      />
+      <button type="submit" id="sendBtn">გაგზავნა</button>
+    </form>
+  </div>
+
+  <!-- ცოდნის დამატების ფანჯარა -->
+  <div class="modal-backdrop" id="teachModal">
+    <div class="modal">
+      <h2>ახალი კითხვა-პასუხის სწავლება</h2>
+      <label for="newQuestion">მოსალოდნელი კითხვა ან საკვანძო ფრაზა:</label>
+      <input type="text" id="newQuestion" placeholder="მაგ: სად მდებარეობს ოფისი?" />
+
+      <label for="newAnswer">ბოტის პასუხი:</label>
+      <textarea id="newAnswer" rows="3" placeholder="მაგ: ჩვენი ოფისი მდებარეობს თბილისში..."></textarea>
+
+      <div class="modal-actions">
+        <button class="btn-secondary" id="cancelTeach">გაუქმება</button>
+        <button id="saveTeach" style="background: var(--accent); color: white; border: none; padding: 8px 14px; border-radius: 8px; cursor: pointer;">შენახვა</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const chatMessages = document.getElementById("chatMessages");
+    const chatForm = document.getElementById("chatForm");
+    const userInput = document.getElementById("userInput");
+    const typingIndicator = document.getElementById("typingIndicator");
+    const clearBtn = document.getElementById("clearBtn");
+    const teachBtn = document.getElementById("teachBtn");
+    const teachModal = document.getElementById("teachModal");
+    const cancelTeach = document.getElementById("cancelTeach");
+    const saveTeach = document.getElementById("saveTeach");
+
+    // საწყისი ცოდნის ბაზა
+    const defaultKnowledge = [
+      {
+        patterns: ["გამარჯობა", "სალამი", "ჰეი", "დილა მშვიდობისა", "საღამო მშვიდობისა"],
+        responses: [
+          "გამარჯობა! რით შემიძლია დაგეხმაროთ დღეს?",
+          "სალამი! მზად ვარ თქვენს კითხვებს ვუპასუხო."
+        ]
+      },
+      {
+        patterns: ["როგორ ხარ", "როგორ მიდის საქმეები", "რას შვრები"],
+        responses: [
+          "მშვენივრად, მადლობა! სრული დატვირთვით ვმუშაობ პირდაპირ თქვენს ბრაუზერში.",
+          "კარგად ვარ! თქვენ როგორ ბრძანდებით?"
+        ]
+      },
+      {
+        patterns: ["რა შეგიძლია", "დახმარება", "ფუნქციები", "ვინ ხარ"],
+        responses: [
+          "მე ვარ ლოკალური ჩატბოტი, რომელიც მუშაობს API-ის გარეშე.\nშემიძლია:\n• გიპასუხოთ კითხვებზე\n• დავიმახსოვრო თქვენი სახელი\n• შევასრულო მათემატიკური გამოთვლები (მაგ: 120 / 4 + 15)\n• გითხრათ ზუსტი დრო და თარიღი\n• ვისწავლო ახალი პასუხები ღილაკით «+ სწავლება»."
+        ]
+      },
+      {
+        patterns: ["მადლობა", "გაიხარე", "დიდი მადლობა"],
+        responses: [
+          "არაფრის! თუ კიდევ რამე დაგჭირდებათ, მომწერეთ.",
+          "სიამოვნებით! ყოველთვის მზად ვარ დასახმარებლად."
+        ]
+      },
+      {
+        patterns: ["ნახვამდის", "კარგად", "დროებით"],
+        responses: [
+          "ნახვამდის! წარმატებულ დღეს გისურვებთ.",
+          "დროებით! შეხვედრამდე."
+        ]
+      }
+    ];
+
+    // მეხსიერების ჩატვირთვა localStorage-დან
+    let customKnowledge = JSON.parse(localStorage.getItem("bot_custom_knowledge") || "[]");
+    let userName = localStorage.getItem("bot_user_name") || "";
+    let chatHistory = JSON.parse(localStorage.getItem("bot_chat_history") || "[]");
+
+    function getCurrentTime() {
+      const now = new Date();
+      return now.toLocaleTimeString("ka-GE", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function appendMessage(text, sender, save = true, time = getCurrentTime()) {
+      const msgDiv = document.createElement("div");
+      msgDiv.className = `message ${sender}`;
+      msgDiv.textContent = text;
+
+      const timeSpan = document.createElement("span");
+      timeSpan.className = "message-time";
+      timeSpan.textContent = time;
+      msgDiv.appendChild(timeSpan);
+
+      chatMessages.appendChild(msgDiv);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+
+      if (save) {
+        chatHistory.push({ text, sender, time });
+        localStorage.setItem("bot_chat_history", JSON.stringify(chatHistory));
+      }
+    }
+
+    // ტექსტის ნორმალიზაცია და მსგავსების გამოთვლა (Jaccard + Substring)
+    function normalize(str) {
+      return str
+        .toLowerCase()
+        .replace(/[?!.,;:"'()]/g, "")
+        .trim();
+    }
+
+    function similarityScore(input, pattern) {
+      const a = normalize(input);
+      const b = normalize(pattern);
+      if (!a || !b) return 0;
+      if (a === b) return 1;
+      if (a.includes(b) || b.includes(a)) return 0.82;
+
+      const wordsA = new Set(a.split(/\s+/));
+      const wordsB = new Set(b.split(/\s+/));
+      let intersection = 0;
+      wordsA.forEach((w) => {
+        if (wordsB.has(w)) intersection++;
+      });
+      const union = new Set([...wordsA, ...wordsB]).size;
+      return intersection / union;
+    }
+
+    // უსაფრთხო მათემატიკური გამომთვლელი
+    function tryCalculateMath(text) {
+      const cleaned = text.replace(/გამოთვალე|რამდენია|უდრის|\?|=/gi, "").trim();
+      if (!/^[0-9+\-*/().\s%]+$/.test(cleaned)) return null;
+      if (!/[+\-*/%]/.test(cleaned)) return null;
+
+      try {
+        const result = Function(`"use strict"; return (${cleaned})`)();
+        if (typeof result === "number" && Number.isFinite(result)) {
+          return `პასუხი არის: ${result}`;
+        }
+      } catch {
+        return null;
+      }
+      return null;
+    }
+
+    function generateBotReply(rawInput) {
+      const text = normalize(rawInput);
+
+      // 1. სახელის დამახსოვრება
+      const nameMatch = rawInput.match(/(?:ჩემი სახელია|მე მქვია|მქვია)\s+([ა-ჰa-zA-Z]+)/i);
+      if (nameMatch) {
+        userName = nameMatch[1];
+        localStorage.setItem("bot_user_name", userName);
+        return `სასიამოვნოა თქვენი გაცნობა, ${userName}! აუცილებლად დავიმახსოვრებ.`;
+      }
+
+      if (text.includes("რა მქვია") || text.includes("ჩემი სახელი")) {
+        return userName
+          ? `თქვენ გქვიათ ${userName}.`
+          : "ჯერ არ გითქვამთ თქვენი სახელი. მომწერეთ: «ჩემი სახელია ...»";
+      }
+
+      // 2. დრო და თარიღი
+      if (text.includes("საათი") || text.includes("დრო")) {
+        const now = new Date().toLocaleTimeString("ka-GE");
+        return `ახლა არის ${now}.`;
+      }
+
+      if (text.includes("თარიღი") || text.includes("რიცხვი") || text.includes("დღე")) {
+        const today = new Date().toLocaleDateString("ka-GE", {
+          year: "numeric",
+          month: "long",
+          day: "numeric",
+          weekday: "long"
+        });
+        return `დღეს არის ${today}.`;
+      }
+
+      // 3. მათემატიკური ოპერაციები
+      const mathReply = tryCalculateMath(rawInput);
+      if (mathReply) return mathReply;
+
+      // 4. ძიება ცოდნის ბაზაში (ჯერ მომხმარებლის ნასწავლი, შემდეგ საბაზისო)
+      const allKnowledge = [...customKnowledge, ...defaultKnowledge];
+      let bestMatch = null;
+      let highestScore = 0;
+
+      for (const item of allKnowledge) {
+        for (const pattern of item.patterns) {
+          const score = similarityScore(rawInput, pattern);
+          if (score > highestScore) {
+            highestScore = score;
+            bestMatch = item;
+          }
+        }
+      }
+
+      if (bestMatch && highestScore >= 0.35) {
+        const responses = bestMatch.responses;
+        let chosen = responses[Math.floor(Math.random() * responses.length)];
+        if (userName && Math.random() > 0.5 && !chosen.includes(userName)) {
+          chosen = `${userName}, ${chosen.charAt(0).toLowerCase() + chosen.slice(1)}`;
+        }
+        return chosen;
+      }
+
+      return "ამ კითხვაზე ზუსტი პასუხი ჯერ არ მაქვს. შეგიძლიათ დააჭიროთ ზემოთ ღილაკს «+ სწავლება» და მასწავლოთ სწორი პასუხი!";
+    }
+
+    function handleSend(text) {
+      if (!text.trim()) return;
+      appendMessage(text, "user");
+      userInput.value = "";
+
+      typingIndicator.style.display = "block";
+      setTimeout(() => {
+        typingIndicator.style.display = "none";
+        const reply = generateBotReply(text);
+        appendMessage(reply, "bot");
+      }, 350);
+    }
+
+    chatForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      handleSend(userInput.value);
+    });
+
+    document.querySelectorAll(".chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        handleSend(chip.getAttribute("data-text"));
+      });
+    });
+
+    clearBtn.addEventListener("click", () => {
+      chatHistory = [];
+      localStorage.removeItem("bot_chat_history");
+      chatMessages.innerHTML = "";
+      appendMessage("ჩატის ისტორია გასუფთავდა. რით შემიძლია დაგეხმაროთ?", "bot");
+    });
+
+    // სწავლების მოდალის მართვა
+    teachBtn.addEventListener("click", () => {
+      teachModal.style.display = "flex";
+      document.getElementById("newQuestion").focus();
+    });
+
+    cancelTeach.addEventListener("click", () => {
+      teachModal.style.display = "none";
+    });
+
+    saveTeach.addEventListener("click", () => {
+      const q = document.getElementById("newQuestion").value.trim();
+      const a = document.getElementById("newAnswer").value.trim();
+      if (!q || !a) return;
+
+      customKnowledge.unshift({
+        patterns: [q],
+        responses: [a]
+      });
+      localStorage.setItem("bot_custom_knowledge", JSON.stringify(customKnowledge));
+
+      document.getElementById("newQuestion").value = "";
+      document.getElementById("newAnswer").value = "";
+      teachModal.style.display = "none";
+
+      appendMessage(`ვისწავლე! კითხვაზე «${q}» აწი შესაბამის პასუხს გაგცემთ.`, "bot");
+    });
+
+    // საწყისი ჩატვირთვა
+    if (chatHistory.length > 0) {
+      chatHistory.forEach((m) => appendMessage(m.text, m.sender, false, m.time));
+    } else {
+      const welcome = userName
+        ? `გამარჯობა, ${userName}! რით შემიძლია დაგეხმაროთ?`
+        : "გამარჯობა! მე ვარ ოფლაინ AI ჩატბოტი. დამისვით კითხვა ან მასწავლეთ ახალი პასუხები.";
+      appendMessage(welcome, "bot");
+    }
+  </script>
+</body>
+</html>
